@@ -43,28 +43,46 @@ public class RequestController(SeerrRequests seerr, IUserManager userManager) : 
         var results = await Task.WhenAll(
                 ids.Select(async id =>
                 {
+                    SeerrRequests.Title? title;
                     try
                     {
-                        if (await seerr.ResolveAsync(id, ct).ConfigureAwait(false) is not { } title)
-                            return null;
-
-                        var media = title.TmdbId is { } tmdb
-                            ? await seerr.GetMediaAsync(title.MediaType, tmdb, ct).ConfigureAwait(false)
-                            : null;
-                        return (object)new
-                        {
-                            Id = id.ToString("N"),
-                            title.MediaType,
-                            title.TmdbId,
-                            title.IsStreamCopy,
-                            title.IsDownloaded,
-                            Status = media?.MediaInfo?.Status ?? (int)SeerrRequests.MediaStatus.Unknown,
-                        };
+                        title = await seerr.ResolveAsync(id, ct).ConfigureAwait(false);
                     }
-                    catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+                    catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
                     {
-                        return null;
+                        title = null;
                     }
+                    if (title is null)
+                        return null;
+
+                    // Seerr down or misconfigured still lists the card, with the reason: the
+                    // buttons show, and a request says what is wrong instead of nothing showing.
+                    int? status = (int)SeerrRequests.MediaStatus.Unknown;
+                    string? seerrError = null;
+                    if (title.TmdbId is { } tmdb)
+                    {
+                        try
+                        {
+                            var media = await seerr.GetMediaAsync(title.MediaType, tmdb, ct).ConfigureAwait(false);
+                            status = media?.MediaInfo?.Status ?? (int)SeerrRequests.MediaStatus.Unknown;
+                        }
+                        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+                        {
+                            status = null;
+                            seerrError = $"Seerr could not be reached: {ex.Message}";
+                        }
+                    }
+
+                    return (object)new
+                    {
+                        Id = id.ToString("N"),
+                        title.MediaType,
+                        title.TmdbId,
+                        title.IsStreamCopy,
+                        title.IsDownloaded,
+                        Status = status,
+                        SeerrError = seerrError,
+                    };
                 })
             )
             .ConfigureAwait(false);

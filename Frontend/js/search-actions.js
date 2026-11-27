@@ -79,6 +79,8 @@
     // What the Request button says for Seerr's status of the title.
     function requestState(info) {
         if (info.TmdbId == null) return { label: 'No TMDB id', disabled: true };
+        // Seerr couldn't be asked: the button stays, and a request reports what is wrong.
+        if (info.Status == null) return { label: '⬇ Request', disabled: false, hint: info.SeerrError };
         switch (info.Status) {
             case STATUS.AVAILABLE: return { label: '✓ Downloaded', disabled: true };
             case STATUS.PENDING: return { label: '⏳ Requested', disabled: true };
@@ -119,7 +121,7 @@
         const state = requestState(info);
         req.textContent = state.label;
         req.disabled = state.disabled;
-        req.title = 'Request a download through Seerr';
+        req.title = state.hint || 'Request a download through Seerr';
         req.addEventListener('click', e => { stop(e); requestTitle(card, info, req); });
 
         bar.appendChild(stream);
@@ -266,18 +268,23 @@
         let infos;
         try {
             infos = await request('POST', 'gelato/requests/lookup', { Ids: cards.map(c => c.getAttribute('data-id')) });
-        } catch (_) {
+        } catch (err) {
             cards.forEach(c => { delete c.dataset[MARK]; });
+            console.warn('[Gelato] search buttons: lookup failed:', await errorText(err));
             return;
         }
 
         const byId = new Map(infos.map(i => [i.Id, i]));
+        let added = 0;
         cards.forEach(card => {
             card.dataset[MARK] = 'done';
             const info = byId.get((card.getAttribute('data-id') || '').replace(/-/g, '').toLowerCase());
             // Only Gelato's stream copies: a downloaded file is the title already.
-            if (info && info.IsStreamCopy && !info.IsDownloaded) addButtons(card, info);
+            if (info && info.IsStreamCopy && !info.IsDownloaded) { addButtons(card, info); added++; }
         });
+        const seerrError = infos.find(i => i.SeerrError);
+        console.info('[Gelato] search buttons: ' + cards.length + ' cards, ' + infos.length +
+            ' known titles, ' + added + ' with buttons' + (seerrError ? '; ' + seerrError.SeerrError : ''));
     }
 
     function scheduleScan() {
@@ -285,6 +292,7 @@
         scanTimer = setTimeout(scan, 250);
     }
 
+    console.info('[Gelato] search buttons loaded');
     injectCss();
     new MutationObserver(scheduleScan).observe(document.body, { childList: true, subtree: true });
     window.addEventListener('hashchange', scheduleScan);
