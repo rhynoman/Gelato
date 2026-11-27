@@ -162,6 +162,53 @@
                 notification types <b>Request Approved</b> and <b>Request Automatically Approved</b>. A series request adds the
                 whole series. If the requester has libraries of their own on the <b>Users</b> tab, the title goes there.</div>
             </div>
+
+            <div class="gelatoCard">
+              <h3><span class="material-icons download" aria-hidden="true"></span>Downloads through Seerr</h3>
+              <p class="cardLead">Search results get two buttons: <b>Stream</b> plays the title now from the addon, and
+                <b>Request</b> files it in Seerr as the signed-in user, so Seerr sends it to Radarr or Sonarr like any other
+                request. The buttons show in Jellyfin Web and the apps built on it (Jellyfin Media Player, the Android and
+                iOS apps); native apps such as Streamyfin or Wholphin request through their own Seerr screens.</p>
+
+              <div class="checkboxContainer checkboxContainer-withDescription">
+                <label class="emby-checkbox-label">
+                  <input is="emby-checkbox" type="checkbox" id="chkSeerrRequestButtons" />
+                  <span>Stream and Request buttons on search results</span>
+                </label>
+                <div class="fieldDescription checkboxFieldDescription">Needs the JavaScript Injector plugin. A series asks
+                  which seasons to request.</div>
+              </div>
+
+              <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="txtSeerrApiUrl">Seerr address:</label>
+                <input type="text" id="txtSeerrApiUrl" class="emby-input" placeholder="http://jellyseerr:5055" />
+                <div class="fieldDescription">As this Jellyfin server reaches Seerr.</div>
+              </div>
+
+              <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="txtSeerrApiKey">Seerr API key:</label>
+                <input type="password" id="txtSeerrApiKey" class="emby-input" autocomplete="off" />
+                <div class="fieldDescription">Seerr: <b>Settings &gt; General &gt; API Key</b>. It stays on this server. A
+                  Jellyfin user Seerr imported requests as themselves, with their own approval rules and quotas; anyone
+                  else requests as the key's owner.</div>
+              </div>
+
+              <div class="checkboxContainer checkboxContainer-withDescription">
+                <label class="emby-checkbox-label">
+                  <input is="emby-checkbox" type="checkbox" id="chkRemoveStreamCopyOnDownload" />
+                  <span>Remove the stream copy when a download arrives</span>
+                </label>
+                <div class="fieldDescription checkboxFieldDescription">When Radarr or Sonarr's file reaches the library, the
+                  title's Gelato copy is removed so it is listed once; watch state, playlists and collections move to the
+                  file. Turn on <b>Show streams for your own media</b> to keep the debrid streams as extra versions of the
+                  file. A series copy is only removed while <b>Extend local series</b> is on, which keeps streaming the
+                  episodes not downloaded inside the local series.</div>
+              </div>
+
+              <div class="fieldDescription" style="margin-bottom: 1.2em;">In Seerr's Jellyfin settings, don't sync the libraries
+                that hold Gelato's folders. Otherwise Seerr counts every streamable title as available and won't take a
+                request for it.</div>
+            </div>
           </div>
 
           <!-- Catalogs -->

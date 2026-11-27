@@ -131,6 +131,28 @@ public class PluginConfiguration : BasePluginConfiguration
     /// </summary>
     public string LastSeenServerVersion { get; set; } = "";
 
+    /// <summary>
+    /// Put a Stream and a Request button on the search results of Jellyfin's web client (and the
+    /// apps built on it). Request files the title in Seerr as the signed-in user, and Seerr hands
+    /// it to Radarr or Sonarr like any other request. Off by default; needs the JavaScript
+    /// Injector plugin.
+    /// </summary>
+    public bool SeerrRequestButtons { get; set; }
+
+    /// <summary>
+    /// When a downloaded file arrives for a title Gelato streams, remove Gelato's stream copy so
+    /// the title is listed once. Watch state, playlist and collection entries move to the file.
+    /// A series copy is only removed while <see cref="ExtendLocalSeriesTrees"/> is on, which keeps
+    /// streaming the episodes the download doesn't have inside the local series.
+    /// </summary>
+    public bool RemoveStreamCopyOnDownload { get; set; } = true;
+
+    /// <summary>Seerr's address as this server reaches it, e.g. http://jellyseerr:5055.</summary>
+    public string SeerrUrl { get; set; } = "";
+
+    /// <summary>Seerr's API key (Seerr: Settings &gt; General).</summary>
+    public string SeerrApiKey { get; set; } = "";
+
     public string GetBaseUrl()
     {
         if (string.IsNullOrWhiteSpace(Url))

@@ -61,6 +61,15 @@ Gelato adds titles requested in Seerr (Jellyseerr, Overseerr). The Gelato settin
 
 An approved request adds the movie or series to your library, and Seerr marks it available at its next Jellyfin scan. If the requester has libraries of their own on Gelato's **Users** tab, the title goes there. A series request adds the whole series, also when it named only some seasons.
 
+## Stream or download (this fork)
+
+This fork lets a search result be streamed from debrid, as Gelato always has, **or** downloaded through your usual Seerr → Radarr/Sonarr setup. Settings: **Libraries** tab, **Downloads through Seerr** card.
+
+- **Stream and Request buttons on search results.** Jellyfin Web and the apps built on it (Jellyfin Media Player, the Android and iOS apps) show two buttons on each result Gelato streams. **▶ Stream** opens the title and plays it. **⬇ Request** files it in Seerr as the signed-in Jellyfin user, with their own approval rules and quotas; a series asks which seasons. The button shows Seerr's state (Requested, Downloading, Downloaded). Needs the [JavaScript Injector](https://github.com/n00bcodr/Jellyfin-JavaScript-Injector) plugin, plus Seerr's address and API key, which stay on the server.
+- **Native apps** (Streamyfin, Wholphin, Swiftfin, Android TV) can't show injected buttons. They stream from their normal search, and request through their own Seerr screens.
+- **Remove the stream copy when a download arrives.** When Radarr or Sonarr's file reaches the library, the title's Gelato copy is removed, so it's listed once. Watch state, playlists and collections move to the file. With **Show streams for your own media** on, the file keeps the debrid streams as extra versions. A series copy is only removed while **Extend local series** is on, which keeps streaming the episodes not downloaded inside the local series.
+- **Keep Seerr away from Gelato's libraries.** Keep Gelato's folders in their own libraries (for example *Streaming Movies*), and don't sync them in Seerr's Jellyfin settings. Otherwise Seerr counts every streamable title as available and won't take a request for it. Gelato's Seerr webhook above isn't needed for downloads.
+
 ## Notes
 
 - Gelato supports only **AIOStreams**.

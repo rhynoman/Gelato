@@ -105,6 +105,10 @@ export default function (view) {
   const chkAllowLocalNetworkStreams = page.querySelector('#chkAllowLocalNetworkStreams');
   const chkRemuxDbEnabled = page.querySelector('#chkRemuxDbEnabled');
   const chkRemuxDbContribute = page.querySelector('#chkRemuxDbContribute');
+  const chkSeerrRequestButtons = page.querySelector('#chkSeerrRequestButtons');
+  const chkRemoveStreamCopyOnDownload = page.querySelector('#chkRemoveStreamCopyOnDownload');
+  const txtSeerrApiUrl = page.querySelector('#txtSeerrApiUrl');
+  const txtSeerrApiKey = page.querySelector('#txtSeerrApiKey');
 
   // Catalogs
   const catalogsList = page.querySelector('#catalogsList');
@@ -1039,6 +1043,10 @@ export default function (view) {
       if (chkAllowLocalNetworkStreams) chkAllowLocalNetworkStreams.checked = cfg.AllowLocalNetworkStreams ?? true;
       if (chkRemuxDbEnabled) chkRemuxDbEnabled.checked = cfg.RemuxDbEnabled ?? true;
       if (chkRemuxDbContribute) chkRemuxDbContribute.checked = cfg.RemuxDbContribute ?? true;
+      if (chkSeerrRequestButtons) chkSeerrRequestButtons.checked = cfg.SeerrRequestButtons ?? false;
+      if (chkRemoveStreamCopyOnDownload) chkRemoveStreamCopyOnDownload.checked = cfg.RemoveStreamCopyOnDownload ?? true;
+      if (txtSeerrApiUrl) txtSeerrApiUrl.value = cfg.SeerrUrl || '';
+      if (txtSeerrApiKey) txtSeerrApiKey.value = cfg.SeerrApiKey || '';
 
       // User Overrides Logic
       await loadUsers();
@@ -1087,6 +1095,10 @@ export default function (view) {
       cfg.AllowLocalNetworkStreams = chkAllowLocalNetworkStreams.checked;
       cfg.RemuxDbEnabled = chkRemuxDbEnabled.checked;
       cfg.RemuxDbContribute = chkRemuxDbContribute.checked;
+      cfg.SeerrRequestButtons = chkSeerrRequestButtons.checked;
+      cfg.RemoveStreamCopyOnDownload = chkRemoveStreamCopyOnDownload.checked;
+      cfg.SeerrUrl = txtSeerrApiUrl.value.trim().replace(/\/+$/, '');
+      cfg.SeerrApiKey = txtSeerrApiKey.value.trim();
 
       // Only collect catalog states if catalogs have been loaded (i.e., if we're on catalogs tab or it was loaded)
       await applyCatalogRows(cfg);

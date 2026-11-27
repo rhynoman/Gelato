@@ -103,6 +103,7 @@ namespace Gelato.Services
             ("refresh-after-probe.js", cfg => cfg.RefreshVersionsAfterProbe && cfg.PreProbe),
             // Changes nothing the user sees but the menu's speed, so it has no setting.
             ("item-menu.js", _ => true),
+            ("search-actions.js", cfg => cfg.SeerrRequestButtons),
         ];
 
         private void UpdateRegistration(PluginConfiguration cfg)

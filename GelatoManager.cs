@@ -2342,7 +2342,7 @@ public sealed class GelatoManager(
     private static bool HasMeaningfulWatchState(UserItemData data) =>
         data.Played || data.PlayCount > 0 || data.PlaybackPositionTicks > 0;
 
-    private void AdoptWatchState(Video primary, IReadOnlyCollection<Video> rows)
+    internal void AdoptWatchState(Video primary, IReadOnlyCollection<Video> rows)
     {
         if (rows.Count == 0)
             return;
