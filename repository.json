@@ -9,6 +9,14 @@
     "owner": "rhynoman",
     "versions": [
       {
+        "changelog": "Search buttons still show when Seerr can't be reached, and explain why on request.",
+        "checksum": "4901c7b15839da35a11ad14901bf6ce5",
+        "sourceUrl": "https://github.com/rhynoman/Gelato/releases/download/v0.26.33.0/gelato_0.26.33.0.zip",
+        "targetAbi": "12.1.0.0",
+        "timestamp": "2026-11-27T22:55:32Z",
+        "version": "0.26.33.0"
+      },
+      {
         "changelog": "Stream or Request buttons on search results, Seerr requests, and stream-copy cleanup.",
         "checksum": "4be9f4642e5ba3c0be18165aa82e5c32",
         "sourceUrl": "https://github.com/rhynoman/Gelato/releases/download/v0.26.32.0/gelato_0.26.32.0.zip",
