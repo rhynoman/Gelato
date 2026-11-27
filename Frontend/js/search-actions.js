@@ -10,6 +10,10 @@
     const MARK = 'gelatoActions';
     const STATUS = { UNKNOWN: 1, PENDING: 2, PROCESSING: 3, PARTIAL: 4, AVAILABLE: 5 };
     const AUTOPLAY_KEY = 'gelatoAutoplay';
+    // Lookups already answered, by id, so a search typed again or a page revisited shows its
+    // buttons at once. Kept briefly: Seerr's state moves on.
+    const CACHE_MS = 60000;
+    const known = new Map();
     let scanTimer = null;
 
     function api() { return window.ApiClient; }
@@ -170,6 +174,7 @@
             const result = await request('POST', 'gelato/requests/' + info.Id, { Seasons: seasons || null });
             toast(result.Message || (result.Ok ? 'Requested.' : 'Not requested.'));
             if (result.Ok) {
+                known.delete(String(info.Id).toLowerCase());
                 button.textContent = '⏳ Requested';
                 return;
             }
@@ -258,38 +263,66 @@
         });
     }
 
+    function cardId(card) {
+        return (card.getAttribute('data-id') || '').replace(/-/g, '').toLowerCase();
+    }
+
+    function cached(id) {
+        const hit = known.get(id);
+        return hit && Date.now() - hit.at < CACHE_MS ? hit : null;
+    }
+
+    // Puts the buttons on a card from its lookup answer (null: not a title of ours).
+    function render(card, info) {
+        card.dataset[MARK] = 'done';
+        // Only Gelato's stream copies: a downloaded file is the title already.
+        if (info && info.IsStreamCopy && !info.IsDownloaded) { addButtons(card, info); return true; }
+        return false;
+    }
+
     async function scan() {
         if (!onSearchPage() || !api()) return;
         const cards = Array.from(document.querySelectorAll('.page:not(.hide) .card[data-id]'))
             .filter(c => !c.dataset[MARK] && /^(Movie|Series)$/.test(c.getAttribute('data-type') || ''));
         if (cards.length === 0) return;
-        cards.forEach(c => { c.dataset[MARK] = 'pending'; });
 
+        // Answered before: at once, without asking the server.
+        const ask = [];
+        cards.forEach(card => {
+            const hit = cached(cardId(card));
+            if (hit) render(card, hit.info);
+            else { card.dataset[MARK] = 'pending'; ask.push(card); }
+        });
+        if (ask.length === 0) return;
+
+        const started = performance.now();
         let infos;
         try {
-            infos = await request('POST', 'gelato/requests/lookup', { Ids: cards.map(c => c.getAttribute('data-id')) });
+            infos = await request('POST', 'gelato/requests/lookup', { Ids: ask.map(c => c.getAttribute('data-id')) });
         } catch (err) {
-            cards.forEach(c => { delete c.dataset[MARK]; });
+            ask.forEach(c => { delete c.dataset[MARK]; });
             console.warn('[Gelato] search buttons: lookup failed:', await errorText(err));
             return;
         }
 
+        const now = Date.now();
         const byId = new Map(infos.map(i => [i.Id, i]));
         let added = 0;
-        cards.forEach(card => {
-            card.dataset[MARK] = 'done';
-            const info = byId.get((card.getAttribute('data-id') || '').replace(/-/g, '').toLowerCase());
-            // Only Gelato's stream copies: a downloaded file is the title already.
-            if (info && info.IsStreamCopy && !info.IsDownloaded) { addButtons(card, info); added++; }
+        ask.forEach(card => {
+            const info = byId.get(cardId(card)) || null;
+            known.set(cardId(card), { at: now, info: info });
+            if (render(card, info)) added++;
         });
         const seerrError = infos.find(i => i.SeerrError);
-        console.info('[Gelato] search buttons: ' + cards.length + ' cards, ' + infos.length +
-            ' known titles, ' + added + ' with buttons' + (seerrError ? '; ' + seerrError.SeerrError : ''));
+        console.info('[Gelato] search buttons: ' + ask.length + ' cards looked up in ' +
+            Math.round(performance.now() - started) + ' ms, ' + infos.length + ' known titles, ' + added +
+            ' with buttons' + (seerrError ? '; ' + seerrError.SeerrError : ''));
     }
 
     function scheduleScan() {
         clearTimeout(scanTimer);
-        scanTimer = setTimeout(scan, 250);
+        // Short: the cards of one search arrive together, and the buttons should follow them.
+        scanTimer = setTimeout(scan, 40);
     }
 
     console.info('[Gelato] search buttons loaded');
