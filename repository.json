@@ -9,6 +9,14 @@
     "owner": "rhynoman",
     "versions": [
       {
+        "changelog": "Search buttons appear much faster: their Seerr state comes from one cached read instead of a call per result.",
+        "checksum": "0858b90b2a7a54e1d8641e6f7d6a2b02",
+        "sourceUrl": "https://github.com/rhynoman/Gelato/releases/download/v0.26.34.0/gelato_0.26.34.0.zip",
+        "targetAbi": "12.1.0.0",
+        "timestamp": "2026-11-27T23:14:59Z",
+        "version": "0.26.34.0"
+      },
+      {
         "changelog": "Search buttons still show when Seerr can't be reached, and explain why on request.",
         "checksum": "4901c7b15839da35a11ad14901bf6ce5",
         "sourceUrl": "https://github.com/rhynoman/Gelato/releases/download/v0.26.33.0/gelato_0.26.33.0.zip",
