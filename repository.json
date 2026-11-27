@@ -1,1 +1,21 @@
-[]
+[
+  {
+    "category": "General",
+    "description": "Gelato brings AIOStreams (Stremio addons) into Jellyfin. Search results and imported catalogs show up as regular movies and series, and streams are resolved when you press play and proxied through Jellyfin.\n",
+    "guid": "94EA4E14-8163-4989-96FE-0A2094BC2D6A",
+    "imageUrl": "https://raw.githubusercontent.com/rhynoman/Gelato/main/banner.png",
+    "name": "Gelato",
+    "overview": "Stremio addons as Jellyfin library items: search, catalogs and on-demand streams through AIOStreams.",
+    "owner": "rhynoman",
+    "versions": [
+      {
+        "changelog": "Stream or Request buttons on search results, Seerr requests, and stream-copy cleanup.",
+        "checksum": "4be9f4642e5ba3c0be18165aa82e5c32",
+        "sourceUrl": "https://github.com/rhynoman/Gelato/releases/download/v0.26.32.0/gelato_0.26.32.0.zip",
+        "targetAbi": "12.1.0.0",
+        "timestamp": "2026-11-27T22:37:53Z",
+        "version": "0.26.32.0"
+      }
+    ]
+  }
+]
