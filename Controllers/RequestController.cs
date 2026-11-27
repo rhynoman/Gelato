@@ -63,8 +63,7 @@ public class RequestController(SeerrRequests seerr, IUserManager userManager) : 
                     {
                         try
                         {
-                            var media = await seerr.GetMediaAsync(title.MediaType, tmdb, ct).ConfigureAwait(false);
-                            status = media?.MediaInfo?.Status ?? (int)SeerrRequests.MediaStatus.Unknown;
+                            status = await seerr.GetStatusAsync(title.MediaType, tmdb, ct).ConfigureAwait(false);
                         }
                         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
                         {

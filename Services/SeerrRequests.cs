@@ -34,10 +34,21 @@ public sealed class SeerrRequests(
         Processing = 3,
         PartiallyAvailable = 4,
         Available = 5,
-        Deleted = 7,
+        Deleted = 6,
     }
 
     private static readonly TimeSpan StatusTtl = TimeSpan.FromSeconds(60);
+
+    // Seerr's own list of the titles it tracks, with their status: one paged read of its database
+    // instead of a call per search result, each of which Seerr answers by asking TMDB.
+    private static readonly TimeSpan StatusMapTtl = TimeSpan.FromMinutes(2);
+    private const int MediaPageSize = 500;
+    private readonly SemaphoreSlim _statusMapLock = new(1, 1);
+    private (DateTime At, ConcurrentDictionary<string, int> Map)? _statusMap;
+
+    // A failed read answers the next half minute's searches too, instead of each card trying again.
+    private static readonly TimeSpan StatusMapRetry = TimeSpan.FromSeconds(30);
+    private (DateTime At, Exception Error)? _statusMapFailure;
     private static readonly TimeSpan UsersTtl = TimeSpan.FromMinutes(10);
 
     private readonly ConcurrentDictionary<string, (DateTime At, SeerrMedia? Media)> _status = new();
@@ -132,6 +143,72 @@ public sealed class SeerrRequests(
         return null;
     }
 
+    /// <summary>
+    /// Seerr's status of a title (<see cref="MediaStatus"/>), from the media list it keeps, read
+    /// once every two minutes for every search result. Unknown when Seerr has no record of it.
+    /// </summary>
+    public async Task<int> GetStatusAsync(string mediaType, int tmdbId, CancellationToken ct)
+    {
+        var map = await GetStatusMapAsync(ct).ConfigureAwait(false);
+        return map.TryGetValue($"{mediaType}:{tmdbId}", out var status) ? status : (int)MediaStatus.Unknown;
+    }
+
+    private async Task<ConcurrentDictionary<string, int>> GetStatusMapAsync(CancellationToken ct)
+    {
+        if (_statusMap is { } fresh && DateTime.UtcNow - fresh.At < StatusMapTtl)
+            return fresh.Map;
+
+        await _statusMapLock.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            // Another search read it while this one waited.
+            if (_statusMap is { } read && DateTime.UtcNow - read.At < StatusMapTtl)
+                return read.Map;
+            if (_statusMapFailure is { } failed && DateTime.UtcNow - failed.At < StatusMapRetry)
+                throw new HttpRequestException(failed.Error.Message, failed.Error);
+
+            var map = new ConcurrentDictionary<string, int>();
+            for (var skip = 0; ; skip += MediaPageSize)
+            {
+                using var response = await SendAsync(
+                        HttpMethod.Get,
+                        $"api/v1/media?take={MediaPageSize}&skip={skip}&filter=all&sort=added",
+                        null,
+                        ct
+                    )
+                    .ConfigureAwait(false);
+                response.EnsureSuccessStatusCode();
+                var page = await response.Content.ReadFromJsonAsync<MediaPage>(JsonOptions, ct).ConfigureAwait(false);
+                foreach (var media in page?.Results ?? [])
+                {
+                    if (media.TmdbId is not { } tmdb)
+                        continue;
+                    // A record without a type counts for both: its id names one title of either.
+                    foreach (var type in media.MediaType is { Length: > 0 } t ? [t] : new[] { "movie", "tv" })
+                        map[$"{type}:{tmdb}"] = media.Status;
+                }
+
+                if (page?.Results is not { Count: MediaPageSize })
+                    break;
+            }
+
+            log.LogDebug("Gelato: read {Count} titles from Seerr's media list", map.Count);
+            _statusMap = (DateTime.UtcNow, map);
+            _statusMapFailure = null;
+            return map;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException && !ct.IsCancellationRequested)
+        {
+            log.LogWarning("Gelato: could not read Seerr's media list: {Message}", ex.Message);
+            _statusMapFailure = (DateTime.UtcNow, ex);
+            throw new HttpRequestException(ex.Message, ex);
+        }
+        finally
+        {
+            _statusMapLock.Release();
+        }
+    }
+
     /// <summary>Seerr's record of a title (status, seasons); cached for a minute.</summary>
     public async Task<SeerrMedia?> GetMediaAsync(string mediaType, int tmdbId, CancellationToken ct, bool fresh = false)
     {
@@ -192,6 +269,9 @@ public sealed class SeerrRequests(
 
         if (response.IsSuccessStatusCode)
         {
+            // The list read two minutes ago doesn't have it yet: the card shows it as requested.
+            if (_statusMap is { } current)
+                current.Map.AddOrUpdate($"{title.MediaType}:{tmdbId}", (int)MediaStatus.Pending, (_, s) => Math.Max(s, (int)MediaStatus.Pending));
             log.LogInformation(
                 "Gelato: requested {Name} ({Type} {Tmdb}{Seasons}) in Seerr for {User} (Seerr user {SeerrUser})",
                 title.Name,
@@ -294,6 +374,18 @@ public sealed class SeerrRequests(
         public int MediaId { get; set; }
         public List<int>? Seasons { get; set; }
         public int? UserId { get; set; }
+    }
+
+    private sealed class MediaPage
+    {
+        public List<MediaRecord>? Results { get; set; }
+    }
+
+    private sealed class MediaRecord
+    {
+        public int? TmdbId { get; set; }
+        public string? MediaType { get; set; }
+        public int Status { get; set; }
     }
 
     private sealed class UserPage
