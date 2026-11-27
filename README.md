@@ -2,6 +2,9 @@
 > Looking for the next evolution of Gelato?
 > Check out [Remux](https://github.com/lostb1t/remux), a media server written in Rust that replaces Jellyfin instead of plugging into it. It supports local libraries, remote sources, and Stremio addons, and it works with your Jellyfin clients.
 
+> [!IMPORTANT]
+> This is a fork of [lostb1t/Gelato](https://github.com/lostb1t/Gelato) that adds a choice on search results: **stream** a title from debrid, or **request** it in Seerr to be downloaded by Radarr or Sonarr. See [Stream or download](#stream-or-download-this-fork). Everything else is Gelato as upstream made it.
+
 <div align="center">
    <img width="125" src="logo.png" alt="Logo">
 </div>
@@ -35,7 +38,7 @@ Gelato brings your AIOStreams addon into Jellyfin. Jellyfin's search also finds 
    You need at least the **TMDB addon** turned on for search, and one addon that finds streams (Comet, for example).
    Or import the [starter config](aiostreams-config.json), then turn on your debrid providers under **Services**.
 
-2. On Jellyfin 12, add `https://raw.githubusercontent.com/lostb1t/Gelato/refs/heads/gh-pages/repository.json` to your plugin repositories.
+2. On Jellyfin 12, add `https://raw.githubusercontent.com/rhynoman/Gelato/refs/heads/gh-pages/repository.json` to your plugin repositories. Remove lostb1t's Gelato repository if you added it: both carry the same plugin, and Jellyfin installs whichever has the higher version.
 
    **Upgrading from Jellyfin 10.11?** First update Gelato to its final 10.11 release, and shut the server down normally at least once before you upgrade Jellyfin. That release empties the Gelato folders on shutdown; without it, the first Jellyfin 12 start deletes every Gelato title. Its settings page shows whether your server is ready. If you upgraded without it, Gelato runs the **Repair watch state** task once on the first start and brings back every title that still has watch state (see the FAQ).
 
