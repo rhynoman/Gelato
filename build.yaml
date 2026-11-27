@@ -1,7 +1,7 @@
 ---
 name: "Gelato"
 guid: "94EA4E14-8163-4989-96FE-0A2094BC2D6A"
-version: "0.26.31.0"
+version: "0.26.32.0"
 targetAbi: "12.1.0.0"
 framework: "net10.0"
 owner: "lstb1t"
@@ -14,4 +14,6 @@ category: "General"
 # The card in the plugin catalog; Jellyfin downloads it when it reads the repository.
 imageUrl: "https://raw.githubusercontent.com/lostb1t/Gelato/main/banner.png"
 changelog: >
-  changelog
+  Stream or Request buttons on search results: Request files the title in Seerr as the
+  signed-in user, for Radarr or Sonarr to download. The stream copy is removed once the
+  download reaches the library.
